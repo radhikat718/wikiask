@@ -1,0 +1,1433 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="paper">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wikiask — Ask Wikipedia a Question</title>
+<meta name="description" content="Ask a question by typing or speaking and get the Wikipedia sentences that answer it, with section jumps, read-aloud, bookmarks, and source links.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Wikiask — Ask Wikipedia a Question">
+<meta property="og:description" content="Type or speak a question and get the Wikipedia sentences that answer it, with the source linked.">
+<meta name="theme-color" content="#f7f3eb">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27><rect width=%27100%27 height=%27100%27 rx=%2722%27 fill=%27%23b45309%27/><text x=%2750%27 y=%2768%27 text-anchor=%27middle%27 font-family=%27Georgia,serif%27 font-weight=%27700%27 font-size=%2756%27 fill=%27%23fffbeb%27>W</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&display=swap" rel="stylesheet">
+<style>
+:root,
+html[data-theme="paper"]{
+  --ink:#1e1b18;
+  --paper:#f7f3eb;
+  --paper-2:#efe9dd;
+  --card:#fffdf9;
+  --mute:#696054;
+  --line:#e2dacb;
+  --hi:#fde68a;
+  --accent:#b45309;
+  --accent-soft:rgba(180,83,9,.11);
+  --link:#9a3412;
+  --focus:#b45309;
+  --shadow:0 10px 30px -12px rgba(30,27,24,.10), 0 2px 6px rgba(30,27,24,.04);
+  --glow:radial-gradient(ellipse 75% 42% at 50% -8%, rgba(217,119,6,.12), transparent 70%);
+  --dot:rgba(30,27,24,.045);
+  --bar-bg:rgba(247,243,235,.86);
+  --sans:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --serif:"Source Serif 4",Georgia,"Times New Roman",serif;
+  --read-scale:1;
+}
+html[data-theme="slate"]{
+  --ink:#14213d;
+  --paper:#f3f6fa;
+  --paper-2:#e7edf6;
+  --card:#ffffff;
+  --mute:#5b6b82;
+  --line:#d5dde8;
+  --hi:#ffe066;
+  --accent:#2b59c3;
+  --accent-soft:rgba(43,89,195,.10);
+  --link:#2b59c3;
+  --focus:#2b59c3;
+  --shadow:0 10px 30px -12px rgba(20,33,61,.12), 0 2px 6px rgba(20,33,61,.04);
+  --glow:radial-gradient(ellipse 75% 42% at 50% -8%, rgba(43,89,195,.13), transparent 70%);
+  --dot:rgba(20,33,61,.045);
+  --bar-bg:rgba(243,246,250,.86);
+}
+html[data-theme="oled"]{
+  --ink:#f3f4f6;
+  --paper:#000000;
+  --paper-2:#111113;
+  --card:#0a0a0c;
+  --mute:#9ca3af;
+  --line:#242429;
+  --hi:#78350f;
+  --accent:#fbbf24;
+  --accent-soft:rgba(251,191,36,.14);
+  --link:#93c5fd;
+  --focus:#fbbf24;
+  --shadow:0 14px 34px -10px rgba(0,0,0,.9);
+  --glow:radial-gradient(ellipse 75% 38% at 50% -10%, rgba(251,191,36,.08), transparent 70%);
+  --dot:rgba(255,255,255,.04);
+  --bar-bg:rgba(0,0,0,.88);
+}
+
+*{box-sizing:border-box}
+html,body{margin:0}
+body{
+  background:var(--paper);
+  background-image:var(--glow), radial-gradient(var(--dot) 1px, transparent 1px);
+  background-size:100% 100%, 22px 22px;
+  color:var(--ink);
+  font-family:var(--sans);
+  min-height:100vh;
+  line-height:1.55;
+  -webkit-font-smoothing:antialiased;
+  transition:background-color .2s ease, color .2s ease;
+}
+
+/* Top Utility Bar */
+.util{
+  max-width:860px;
+  margin:0 auto;
+  padding:14px 20px 0;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  flex-wrap:wrap;
+}
+.util-group{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.seg{
+  display:inline-flex;
+  background:var(--card);
+  border:1px solid var(--line);
+  border-radius:999px;
+  padding:3px;
+  gap:2px;
+}
+.seg button{
+  border:0;
+  background:transparent;
+  color:var(--mute);
+  font:inherit;
+  font-size:12.5px;
+  font-weight:500;
+  padding:4px 10px;
+  border-radius:999px;
+  cursor:pointer;
+  transition:all .15s ease;
+}
+.seg button:hover{color:var(--ink)}
+.seg button[aria-pressed="true"]{
+  background:var(--accent);
+  color:#fff;
+  font-weight:600;
+}
+html[data-theme="oled"] .seg button[aria-pressed="true"]{color:#000}
+.ubtn{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  background:var(--card);
+  border:1px solid var(--line);
+  color:var(--ink);
+  font:inherit;
+  font-size:12.5px;
+  font-weight:500;
+  padding:6px 12px;
+  border-radius:999px;
+  cursor:pointer;
+  transition:border-color .15s, transform .12s;
+}
+.ubtn:hover{border-color:var(--accent);transform:translateY(-1px)}
+.badge-cnt{
+  background:var(--accent-soft);
+  color:var(--accent);
+  font-weight:700;
+  font-size:11px;
+  padding:1px 6px;
+  border-radius:999px;
+}
+
+main{max-width:780px;margin:0 auto;padding:0 20px 88px}
+
+/* Hero / Sticky Header */
+.top{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  text-align:center;
+  padding-top:11vh;
+  transition:padding .25s ease;
+}
+body.searched .top{
+  position:sticky;
+  top:0;
+  z-index:20;
+  padding:14px 0 14px;
+  align-items:flex-start;
+  text-align:left;
+  background:var(--bar-bg);
+  backdrop-filter:blur(14px);
+  -webkit-backdrop-filter:blur(14px);
+  border-bottom:1px solid var(--line);
+}
+.brand{
+  display:inline-flex;
+  align-items:center;
+  gap:11px;
+  cursor:pointer;
+  user-select:none;
+}
+.logo-mark{
+  width:38px;
+  height:38px;
+  border-radius:11px;
+  background:var(--accent);
+  color:#fff;
+  display:grid;
+  place-items:center;
+  font-family:var(--serif);
+  font-weight:700;
+  font-size:21px;
+  box-shadow:0 4px 12px var(--accent-soft);
+  flex:none;
+}
+html[data-theme="oled"] .logo-mark{color:#000}
+body.searched .logo-mark{width:30px;height:30px;font-size:17px;border-radius:8px}
+h1{
+  font-family:var(--serif);
+  font-weight:700;
+  font-size:clamp(34px,6vw,50px);
+  letter-spacing:-.025em;
+  margin:0;
+  line-height:1.1;
+}
+body.searched h1{font-size:23px}
+.eyebrow{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  font-size:12px;
+  font-weight:600;
+  letter-spacing:.06em;
+  text-transform:uppercase;
+  color:var(--accent);
+  background:var(--accent-soft);
+  padding:4px 11px;
+  border-radius:999px;
+  margin-bottom:14px;
+}
+body.searched .eyebrow,
+body.searched .tag{display:none}
+.tag{
+  color:var(--mute);
+  margin:10px 0 24px;
+  font-size:17px;
+  max-width:52ch;
+}
+body.searched .brand{margin-bottom:10px}
+
+/* Search Bar + Autocomplete */
+form{width:100%;position:relative}
+.bar{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  width:100%;
+  background:var(--card);
+  border:1.5px solid var(--line);
+  border-radius:999px;
+  padding:6px 6px 6px 20px;
+  box-shadow:var(--shadow);
+  transition:box-shadow .18s, border-color .18s;
+}
+.bar:focus-within{
+  border-color:var(--focus);
+  box-shadow:0 0 0 4px var(--accent-soft), var(--shadow);
+}
+input[type="search"]{
+  flex:1;
+  min-width:0;
+  border:0;
+  background:transparent;
+  color:inherit;
+  font:inherit;
+  font-size:17px;
+  padding:10px 0;
+  outline:none;
+}
+input::placeholder{color:var(--mute)}
+button{font:inherit;cursor:pointer}
+.go{
+  background:var(--accent);
+  color:#fff;
+  border:0;
+  border-radius:999px;
+  padding:10px 22px;
+  font-weight:600;
+  transition:opacity .15s, transform .1s;
+}
+html[data-theme="oled"] .go{color:#000}
+.go:hover{opacity:.92}
+.go:active{transform:scale(.98)}
+.mic{
+  display:grid;
+  place-items:center;
+  width:40px;
+  height:40px;
+  flex:none;
+  border:0;
+  border-radius:50%;
+  background:transparent;
+  color:var(--mute);
+}
+.mic:hover{color:var(--ink);background:var(--paper-2)}
+.mic.on{background:#dc2626;color:#fff;animation:pulse 1.4s ease-out infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(220,38,38,.45)}100%{box-shadow:0 0 0 12px rgba(220,38,38,0)}}
+.clear{border:0;background:none;color:var(--mute);font-size:21px;line-height:1;padding:6px 8px;border-radius:50%}
+.clear:hover{color:var(--ink)}
+
+/* Autocomplete Dropdown */
+.ac{
+  position:absolute;
+  top:calc(100% + 6px);
+  left:0;
+  right:0;
+  background:var(--card);
+  border:1px solid var(--line);
+  border-radius:16px;
+  box-shadow:var(--shadow);
+  overflow:hidden;
+  z-index:40;
+  text-align:left;
+  display:none;
+}
+.ac.open{display:block}
+.ac button{
+  display:flex;
+  flex-direction:column;
+  width:100%;
+  text-align:left;
+  background:none;
+  border:0;
+  border-bottom:1px solid var(--line);
+  padding:10px 18px;
+  color:var(--ink);
+}
+.ac button:last-child{border-bottom:0}
+.ac button:hover,
+.ac button.active{background:var(--paper-2)}
+.ac b{font-size:14.5px;font-weight:600}
+.ac span{font-size:12.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+
+/* Options & Chips */
+.opts{
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px 10px;
+  align-items:center;
+  justify-content:center;
+  margin-top:14px;
+  font-size:13.5px;
+  color:var(--mute);
+}
+body.searched .opts{justify-content:flex-start;margin-top:10px}
+select{
+  font:inherit;
+  background:var(--card);
+  color:var(--ink);
+  border:1px solid var(--line);
+  border-radius:999px;
+  padding:5px 12px;
+  margin-left:4px;
+  cursor:pointer;
+}
+.pill{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  background:var(--card);
+  border:1px solid var(--line);
+  color:var(--ink);
+  border-radius:999px;
+  padding:6px 13px;
+  font-size:13px;
+  font-weight:500;
+  transition:border-color .15s, background .15s;
+}
+.pill:hover{border-color:var(--accent);background:var(--paper-2)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:16px}
+body.searched .chips{display:none}
+.chips:empty{display:none}
+.chip{
+  background:var(--card);
+  border:1px solid var(--line);
+  color:var(--mute);
+  border-radius:999px;
+  padding:7px 14px;
+  font-size:13.5px;
+  transition:all .15s;
+}
+.chip:hover{color:var(--ink);border-color:var(--accent)}
+
+/* Home Discovery Bento */
+#otd{
+  margin-top:32px;
+  width:100%;
+  display:grid;
+  grid-template-columns:1.25fr 1fr;
+  gap:14px;
+  text-align:left;
+}
+@media (max-width:680px){#otd{grid-template-columns:1fr}}
+body.searched #otd{display:none}
+#otd:empty{display:none}
+.bento{
+  background:var(--card);
+  border:1px solid var(--line);
+  border-radius:16px;
+  padding:18px 20px;
+  box-shadow:var(--shadow);
+}
+.bento h3{
+  font-size:12px;
+  font-weight:700;
+  text-transform:uppercase;
+  letter-spacing:.06em;
+  color:var(--accent);
+  margin:0 0 10px;
+}
+.bento p{margin:0 0 9px;font-size:14px;color:var(--ink);line-height:1.5}
+.bento p:last-child{margin-bottom:0}
+.yr{
+  display:inline-block;
+  font-weight:700;
+  font-size:12px;
+  color:var(--accent);
+  background:var(--accent-soft);
+  padding:1px 7px;
+  border-radius:6px;
+  margin-right:6px;
+}
+
+/* Output & Answer Cards */
+#out{margin-top:26px}
+.answer{
+  position:relative;
+  overflow:hidden;
+  background:var(--card);
+  border:1px solid var(--line);
+  border-radius:18px;
+  padding:24px 26px;
+  box-shadow:var(--shadow);
+}
+.answer::before{
+  content:"";
+  position:absolute;
+  top:0;left:0;right:0;
+  height:3.5px;
+  background:var(--accent);
+}
+.head{display:flex;gap:16px;align-items:flex-start;justify-content:space-between}
+.head h2{
+  font-family:var(--serif);
+  font-size:calc(25px * var(--read-scale));
+  margin:0 0 4px;
+  font-weight:700;
+  line-height:1.2;
+}
+.head .desc{color:var(--mute);font-size:14.5px;margin:0}
+.head img{
+  width:78px;
+  height:78px;
+  object-fit:cover;
+  border-radius:12px;
+  border:1px solid var(--line);
+  flex:none;
+}
+
+/* Key Fact Badges */
+.facts{
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px;
+  margin-top:12px;
+}
+.fact{
+  font-size:12px;
+  color:var(--mute);
+  background:var(--paper-2);
+  border:1px solid var(--line);
+  padding:3px 9px;
+  border-radius:7px;
+}
+
+/* Section Jump Pills */
+.secs{
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px;
+  margin-top:14px;
+  padding-top:12px;
+  border-top:1px dashed var(--line);
+}
+.sec-pill{
+  border:1px solid var(--line);
+  background:transparent;
+  color:var(--mute);
+  font-size:12.5px;
+  font-weight:500;
+  padding:4px 11px;
+  border-radius:999px;
+  transition:all .15s;
+}
+.sec-pill:hover{color:var(--ink);border-color:var(--accent)}
+.sec-pill[aria-pressed="true"]{
+  background:var(--accent-soft);
+  color:var(--accent);
+  border-color:var(--accent);
+  font-weight:600;
+}
+
+/* Extracted Sentences */
+.sents{
+  margin:18px 0 0;
+  padding-left:16px;
+  border-left:3px solid var(--accent);
+  font-family:var(--serif);
+  font-size:calc(19px * var(--read-scale));
+  line-height:1.68;
+}
+.sents p{margin:0 0 12px;max-width:66ch}
+.sents p:last-child{margin-bottom:0}
+mark{background:var(--hi);color:inherit;border-radius:4px;padding:1px 4px}
+.why{margin:14px 0 0;font-size:12.5px;color:var(--mute)}
+.kw-tag{
+  display:inline-block;
+  background:var(--paper-2);
+  border:1px solid var(--line);
+  padding:1px 7px;
+  border-radius:6px;
+  margin:2px 4px 2px 0;
+  color:var(--ink);
+  font-size:12px;
+}
+
+/* Details, Timelines & Follow-Ups */
+details{margin-top:10px;font-size:14.5px;color:var(--mute)}
+summary{cursor:pointer;font-weight:500;padding:3px 0}
+summary:hover{color:var(--ink)}
+details p{font-family:var(--serif);font-size:calc(16px * var(--read-scale));line-height:1.62;color:var(--ink);max-width:66ch;margin:8px 0 0}
+.tl{margin:10px 0 0;padding-left:18px;border-left:2px solid var(--line);list-style:none;color:var(--ink);font-size:14px}
+.tl li{position:relative;margin-bottom:8px;padding-left:8px}
+.tl li::before{
+  content:"";
+  position:absolute;
+  left:-23px;top:7px;
+  width:8px;height:8px;
+  border-radius:50%;
+  background:var(--accent);
+}
+.followups{
+  margin-top:16px;
+  padding-top:12px;
+  border-top:1px solid var(--line);
+}
+.followups-lbl{
+  font-size:12px;
+  font-weight:700;
+  text-transform:uppercase;
+  letter-spacing:.05em;
+  color:var(--mute);
+  margin:0 0 8px;
+}
+.followups-row{display:flex;flex-wrap:wrap;gap:7px}
+.fq{
+  background:var(--paper-2);
+  border:1px solid var(--line);
+  color:var(--ink);
+  font-size:13px;
+  padding:6px 12px;
+  border-radius:999px;
+  transition:border-color .15s, background .15s;
+}
+.fq:hover{border-color:var(--accent);background:var(--accent-soft)}
+
+/* Action Bar */
+.acts{
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  align-items:center;
+  margin-top:18px;
+  padding-top:14px;
+  border-top:1px solid var(--line);
+  font-size:13.5px;
+}
+.acts button{
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  background:var(--paper-2);
+  border:1px solid var(--line);
+  color:var(--ink);
+  border-radius:999px;
+  padding:6px 12px;
+  font-size:13px;
+  font-weight:500;
+  transition:border-color .15s, transform .1s;
+}
+.acts button:hover{border-color:var(--accent);transform:translateY(-1px)}
+.acts button.saved-on{
+  background:var(--accent-soft);
+  border-color:var(--accent);
+  color:var(--accent);
+  font-weight:600;
+}
+.acts .src{margin-left:auto;font-size:13.5px;color:var(--mute)}
+a{color:var(--link)}
+
+/* Related & Comparison */
+.more{margin-top:26px}
+.more h3{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;margin:0 0 10px;color:var(--mute)}
+.more button{
+  display:block;
+  width:100%;
+  text-align:left;
+  background:var(--card);
+  border:1px solid var(--line);
+  border-radius:12px;
+  padding:13px 16px;
+  margin-bottom:8px;
+  color:inherit;
+  transition:border-color .15s, transform .12s;
+}
+.more button:hover{border-color:var(--accent);transform:translateX(3px)}
+.more button b{font-size:15px}
+.more span{display:block;color:var(--mute);font-size:13.5px;margin-top:2px}
+.more button:disabled{opacity:.65;cursor:default;transform:none}
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+@media (max-width:720px){.cmp{grid-template-columns:1fr}}
+.dh{font-family:var(--serif);font-size:22px;margin:0 0 4px;font-weight:700}
+.note{color:var(--mute);padding:8px 2px}
+.err{border-left:3px solid #dc2626;padding:6px 14px;background:var(--card);border-radius:8px}
+
+/* Bookmarks Drawer */
+.drawer-bg{
+  position:fixed;inset:0;
+  background:rgba(0,0,0,.45);
+  z-index:50;
+  display:none;
+  justify-content:flex-end;
+}
+.drawer-bg.open{display:flex}
+.drawer{
+  width:min(420px, 92vw);
+  height:100%;
+  background:var(--card);
+  border-left:1px solid var(--line);
+  padding:22px;
+  overflow-y:auto;
+  display:flex;
+  flex-direction:column;
+  gap:12px;
+}
+.drawer-head{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:12px}
+.drawer-head h2{font-family:var(--serif);font-size:21px;margin:0}
+.bm-item{
+  border:1px solid var(--line);
+  background:var(--paper);
+  border-radius:12px;
+  padding:12px 14px;
+}
+.bm-item h4{margin:0 0 4px;font-family:var(--serif);font-size:16px}
+.bm-item p{margin:0 0 10px;font-size:13.5px;color:var(--mute);line-height:1.45}
+.bm-acts{display:flex;gap:8px}
+.bm-acts button{
+  font-size:12.5px;
+  padding:4px 10px;
+  border-radius:999px;
+  border:1px solid var(--line);
+  background:var(--card);
+  color:var(--ink);
+}
+
+/* Skeleton */
+.skel i{
+  display:block;height:14px;border-radius:7px;margin:14px 0;
+  background:linear-gradient(90deg,var(--line),var(--paper-2),var(--line));
+  background-size:200% 100%;animation:sh 1.2s linear infinite;
+}
+.skel i:first-child{width:42%;height:24px}
+.skel i:nth-child(3){width:86%}
+@keyframes sh{to{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){.mic.on,.skel i{animation:none}}
+
+footer{max-width:780px;margin:0 auto;padding:0 20px 44px;color:var(--mute);font-size:13px}
+footer p{margin:0 0 6px}
+</style>
+</head>
+<body>
+
+<div class="util" aria-label="Appearance and saved items">
+  <div class="util-group">
+    <div class="seg" role="group" aria-label="Color theme">
+      <button type="button" data-th="paper" aria-pressed="true">Warm Paper</button>
+      <button type="button" data-th="slate" aria-pressed="false">Cool Slate</button>
+      <button type="button" data-th="oled" aria-pressed="false">OLED Black</button>
+    </div>
+    <div class="seg" role="group" aria-label="Reading text size">
+      <button type="button" id="fontDec" title="Smaller text" aria-label="Decrease text size">A−</button>
+      <button type="button" id="fontInc" title="Larger text" aria-label="Increase text size">A+</button>
+    </div>
+  </div>
+  <div class="util-group">
+    <button type="button" class="ubtn" id="openSaved" aria-label="Open saved answers">
+      <span>Saved</span>
+      <span class="badge-cnt" id="savedCnt">0</span>
+    </button>
+  </div>
+</div>
+
+<main>
+  <div class="top">
+    <span class="eyebrow">Zero-Backend Encyclopedia Search</span>
+    <div class="brand" id="homeReset" role="button" tabindex="0" title="Back to Wikiask home">
+      <span class="logo-mark" aria-hidden="true">W</span>
+      <h1>Wikiask</h1>
+    </div>
+    <p class="tag">Ask a question by typing or speaking and get the exact Wikipedia sentences that answer it.</p>
+    <form id="f" role="search">
+      <div class="bar">
+        <input id="q" type="search" autocomplete="off" placeholder="Ask anything, like “Who invented the telephone?”" aria-label="Your question" aria-autocomplete="list" aria-controls="ac" autofocus>
+        <button class="clear" id="clear" type="button" aria-label="Clear question" style="visibility:hidden">×</button>
+        <button class="mic" id="mic" type="button" aria-label="Ask by voice" aria-pressed="false" title="Ask by voice">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+        </button>
+        <button class="go" id="go" type="button">Ask</button>
+      </div>
+      <div class="ac" id="ac" role="listbox"></div>
+    </form>
+    <div class="opts">
+      <label>Language
+        <select id="lang">
+          <option value="en">English</option><option value="hi">हिन्दी</option><option value="kn">ಕನ್ನಡ</option><option value="ta">தமிழ்</option><option value="te">తెలుగు</option><option value="ml">മലയാളം</option><option value="es">Español</option><option value="fr">Français</option><option value="de">Deutsch</option><option value="pt">Português</option>
+        </select>
+      </label>
+      <label><input type="checkbox" id="simple"> Simple English</label>
+      <button class="pill" id="rnd" type="button">Surprise me</button>
+      <button class="pill" id="qz" type="button">Guess the article</button>
+    </div>
+    <div class="chips" id="recent"></div>
+    <div class="chips" id="chips">
+      <button class="chip" type="button">Who was Ada Lovelace?</button>
+      <button class="chip" type="button">How tall is Mount Everest?</button>
+      <button class="chip" type="button">When did the Berlin Wall fall?</button>
+      <button class="chip" type="button">Python vs Java</button>
+    </div>
+    <div id="otd"></div>
+  </div>
+  <div id="out" aria-live="polite"></div>
+</main>
+
+<div class="drawer-bg" id="drawerBg" role="dialog" aria-modal="true" aria-label="Saved answers">
+  <div class="drawer">
+    <div class="drawer-head">
+      <h2>Saved Answers</h2>
+      <button type="button" class="pill" id="closeSaved">Close</button>
+    </div>
+    <div id="savedList"></div>
+  </div>
+</div>
+
+<footer>
+  <p>Answers come from Wikipedia under <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>. Each answer links to its source article. Wikiask is not affiliated with the Wikimedia Foundation.</p>
+  <p>Privacy: questions are queried directly against Wikipedia’s public API. Bookmarks, theme, language, and recent questions stay locally in your browser. Press <strong>/</strong> to jump to search.</p>
+</footer>
+
+<script>
+const $ = s => document.querySelector(s);
+const out = $("#out"), q = $("#q"), langSel = $("#lang"), clearBtn = $("#clear"), acBox = $("#ac");
+const STOP = new Set("a an the is are was were be been of in on at to for from by with and or what who whom whose when where why how which did does do has have had it its this that these those as about into can could should would tell me please".split(" "));
+const LANGS = {en:"en-US", hi:"hi-IN", kn:"kn-IN", ta:"ta-IN", te:"te-IN", ml:"ml-IN", es:"es-ES", fr:"fr-FR", de:"de-DE", pt:"pt-BR"};
+const THEME_META = {paper:"#f7f3eb", slate:"#f3f6fa", oled:"#000000"};
+
+const store = {
+  get(k, d){ try { const v = JSON.parse(localStorage.getItem(k)); return v === null ? d : v; } catch { return d; } },
+  set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+};
+
+/* Theme & Font Scale */
+function applyTheme(th){
+  if (!THEME_META[th]) th = "paper";
+  document.documentElement.setAttribute("data-theme", th);
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute("content", THEME_META[th]);
+  document.querySelectorAll("[data-th]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.th === th)));
+  store.set("theme", th);
+}
+let readScale = Number(store.get("readScale", 1)) || 1;
+function applyScale(s){
+  readScale = Math.min(1.3, Math.max(0.85, Number(s.toFixed(2))));
+  document.documentElement.style.setProperty("--read-scale", String(readScale));
+  store.set("readScale", readScale);
+}
+applyTheme(store.get("theme", "paper"));
+applyScale(readScale);
+
+document.querySelectorAll("[data-th]").forEach(b => b.addEventListener("click", () => applyTheme(b.dataset.th)));
+$("#fontDec").addEventListener("click", () => applyScale(readScale - 0.07));
+$("#fontInc").addEventListener("click", () => applyScale(readScale + 0.07));
+
+/* Language & State */
+let lang = store.get("lang", "en");
+if (!LANGS[lang]) lang = "en";
+langSel.value = lang;
+let simple = !!store.get("simple", false);
+$("#simple").checked = simple;
+const host = () => simple && lang === "en" ? "simple" : lang;
+let rec = null, current = "";
+const SKEL = '<div class="answer skel" aria-hidden="true"><i></i><i></i><i></i><i></i></div>';
+
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const words = s => s.toLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu) || [];
+const stem = w => lang === "en" && w.length > 4 ? w.replace(/(ing|ed|es|s)$/, "") : w;
+const keywords = s => [...new Set(words(s).filter(w => lang !== "en" ? w.length > 1 : !STOP.has(w) && w.length > 1))];
+const enc = s => encodeURIComponent(s).replace(/%20/g, "+");
+const readHash = () => { try { return decodeURIComponent(location.hash.slice(1).replace(/\+/g, " ")); } catch { return ""; } };
+const recLang = () => lang === "en" ? (/^en/i.test(navigator.language) ? navigator.language : "en-US") : LANGS[lang];
+
+/* Wikipedia API + In-Memory Cache */
+const cache = new Map();
+async function wiki(params, fresh){
+  const url = "https://" + host() + ".wikipedia.org/w/api.php?" + new URLSearchParams({format:"json", origin:"*", ...params});
+  if (!fresh && cache.has(url)) return cache.get(url);
+  const r = await fetch(url);
+  if (!r.ok) throw new Error("Wikipedia returned " + r.status);
+  const j = await r.json();
+  if (j.error) throw new Error(j.error.info);
+  if (cache.size >= 40) cache.delete(cache.keys().next().value);
+  if (!fresh) cache.set(url, j);
+  return j;
+}
+
+async function wikiSummary(title){
+  try {
+    const r = await fetch("https://" + host() + ".wikipedia.org/api/rest_v1/page/summary/" + encodeURIComponent(title));
+    if (!r.ok) return null;
+    return await r.json();
+  } catch { return null; }
+}
+
+/* Section Parsing & Sentence Ranking */
+function parseSections(extract){
+  const lines = extract.split(/\n+/);
+  const sections = [{ title: "Overview", body: [] }];
+  for (const line of lines) {
+    const m = line.match(/^={2,3}\s*([^=]+?)\s*={2,3}$/);
+    if (m) {
+      const name = m[1].trim();
+      if (!/^(See also|References|External links|Further reading|Notes|Bibliography)$/i.test(name)) {
+        sections.push({ title: name, body: [] });
+      } else {
+        sections.push({ title: "__SKIP__", body: [] });
+      }
+    } else if (sections[sections.length - 1].title !== "__SKIP__" && line.trim()) {
+      sections[sections.length - 1].body.push(line.trim());
+    }
+  }
+  return sections
+    .filter(s => s.title !== "__SKIP__" && s.body.join(" ").length > 80)
+    .map(s => ({ title: s.title, text: s.body.join("\n") }));
+}
+
+const wantsDate = /\b(when|what year|which year|date|born|died|founded|invented|established)\b/i;
+const wantsNum = /\b(how (tall|high|long|far|big|many|much|old|large|heavy|deep|wide)|population|height|distance|age|size)\b/i;
+const defPattern = /\b(is a|is an|was a|was an|are a|were a|refers to|defined as)\b/i;
+
+function pickSentences(text, question, title){
+  const kws = keywords(question);
+  const tw = new Set(words(title).map(stem));
+  const seq = words(question).filter(w => lang !== "en" || !STOP.has(w));
+  const phrases = seq.slice(1).map((w, i) => seq[i] + " " + w);
+  const split = ["en","es","fr","de","pt"].includes(lang) ? /(?<=[.!?])\s+(?=[\p{Lu}\p{N}"“(¿¡])/u : /(?<=[.!?।])\s+/u;
+  const cleanText = text.replace(/^={2,4}[^=]+={2,4}$/gm, "");
+  const sents = cleanText.split(/\n+/).filter(l => l.trim().length > 50).flatMap(l => l.split(split))
+    .map(s => s.trim()).filter(s => s.length > 30 && s.length < 440);
+  const scored = sents.map((s, i) => {
+    const sl = s.toLowerCase(), ws = new Set(words(s).map(stem));
+    let sc = 0;
+    kws.forEach(k => { const st = stem(k); if (ws.has(st)) sc += tw.has(st) ? 1.2 : 3; });
+    phrases.forEach(p => { if (sl.includes(p)) sc += 2.2; });
+    if (lang === "en") {
+      if (wantsDate.test(question) && /\b(1\d{3}|20\d{2})\b/.test(s)) sc += 2.2;
+      if (wantsNum.test(question) && /\d/.test(s)) sc += 2.2;
+      if (defPattern.test(s) && i < 4) sc += 1.2;
+    }
+    return { s, i, sc: sc - i * 0.004 + (i === 0 ? 1 : 0) };
+  });
+  const best = scored.filter(x => x.sc >= 2.5).sort((a, b) => b.sc - a.sc).slice(0, 3);
+  return (best.length ? best : scored.slice(0, 2)).sort((a, b) => a.i - b.i).map(x => x.s);
+}
+
+function highlight(s, kws){
+  const h = esc(s);
+  if (!kws.length) return h;
+  const L = "[\\p{L}\\p{M}\\p{N}]";
+  const re = new RegExp("(?<!" + L + ")(?:" + kws.map(reEsc).join("|") + ")" + (lang === "en" ? "(?:s|es|ed|ing)?" : "") + "(?!" + L + ")", "giu");
+  return h.replace(re, "<mark>$&</mark>");
+}
+
+/* Clipboard & Quote Card PNG Export */
+async function copy(t){
+  try { await navigator.clipboard.writeText(t); }
+  catch { const a = document.createElement("textarea"); a.value = t; document.body.appendChild(a); a.select(); try { document.execCommand("copy"); } catch {} a.remove(); }
+}
+
+function exportQuoteCard(title, question, plain, url){
+  const th = document.documentElement.getAttribute("data-theme") || "paper";
+  const pal = {
+    paper: { bg:"#f7f3eb", card:"#fffdf9", ink:"#1e1b18", mute:"#696054", accent:"#b45309", line:"#e2dacb" },
+    slate: { bg:"#f3f6fa", card:"#ffffff", ink:"#14213d", mute:"#5b6b82", accent:"#2b59c3", line:"#d5dde8" },
+    oled:  { bg:"#000000", card:"#0d0d10", ink:"#f3f4f6", mute:"#9ca3af", accent:"#fbbf24", line:"#27272a" }
+  }[th];
+  const W = 1200, H = 675, dpr = 2;
+  const c = document.createElement("canvas");
+  c.width = W * dpr; c.height = H * dpr;
+  const ctx = c.getContext("2d");
+  ctx.scale(dpr, dpr);
+
+  ctx.fillStyle = pal.bg;
+  ctx.fillRect(0, 0, W, H);
+
+  const pad = 56;
+  ctx.fillStyle = pal.card;
+  ctx.strokeStyle = pal.line;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(pad, pad, W - pad * 2, H - pad * 2, 24);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = pal.accent;
+  ctx.fillRect(pad + 44, pad + 44, 64, 6);
+
+  ctx.fillStyle = pal.mute;
+  ctx.font = "600 20px system-ui, -apple-system, sans-serif";
+  ctx.fillText("WIKIASK  ·  " + (question || title).toUpperCase().slice(0, 56), pad + 44, pad + 88);
+
+  ctx.fillStyle = pal.ink;
+  ctx.font = "700 40px Georgia, serif";
+  ctx.fillText(title.slice(0, 44), pad + 44, pad + 144);
+
+  ctx.font = "400 27px Georgia, serif";
+  const wordsArr = plain.split(/\s+/);
+  const lines = [];
+  let cur = "";
+  for (const w of wordsArr) {
+    const test = cur ? cur + " " + w : w;
+    if (ctx.measureText(test).width > W - pad * 2 - 110) {
+      lines.push(cur);
+      cur = w;
+      if (lines.length >= 7) break;
+    } else {
+      cur = test;
+    }
+  }
+  if (cur && lines.length < 7) lines.push(cur);
+  if (lines.length === 7) lines[6] = lines[6].replace(/[.,;:\s]*$/, "") + "…";
+
+  ctx.fillStyle = pal.accent;
+  ctx.fillRect(pad + 44, pad + 178, 5, lines.length * 40);
+
+  ctx.fillStyle = pal.ink;
+  lines.forEach((ln, idx) => ctx.fillText(ln, pad + 68, pad + 208 + idx * 40));
+
+  ctx.fillStyle = pal.mute;
+  ctx.font = "500 19px system-ui, -apple-system, sans-serif";
+  ctx.fillText("Source: Wikipedia (CC BY-SA 4.0)  ·  " + url.replace(/^https?:\/\//, ""), pad + 44, H - pad - 34);
+
+  const a = document.createElement("a");
+  a.download = title.toLowerCase().replace(/[^a-z0-9]+/g, "-") + "-wikiask.png";
+  a.href = c.toDataURL("image/png");
+  a.click();
+}
+
+/* Text-to-Speech Read-Aloud */
+let speakingBtn = null;
+function stopSpeech(){
+  if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+  if (speakingBtn) { speakingBtn.textContent = "Listen"; speakingBtn = null; }
+}
+function toggleSpeech(btn, text){
+  if (!("speechSynthesis" in window)) return;
+  if (speakingBtn === btn) { stopSpeech(); return; }
+  stopSpeech();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = recLang();
+  u.onend = u.onerror = () => stopSpeech();
+  speakingBtn = btn;
+  btn.textContent = "Stop";
+  window.speechSynthesis.speak(u);
+}
+
+/* Bookmarks */
+function getSaved(){ return store.get("savedAnswers", []); }
+function isSaved(title){ return getSaved().some(x => x.title === title && x.lang === host()); }
+function updateSavedBadge(){ $("#savedCnt").textContent = String(getSaved().length); }
+function toggleBookmark(item){
+  const list = getSaved();
+  const idx = list.findIndex(x => x.title === item.title && x.lang === item.lang);
+  if (idx >= 0) list.splice(idx, 1);
+  else list.unshift(item);
+  store.set("savedAnswers", list.slice(0, 30));
+  updateSavedBadge();
+  renderSavedDrawer();
+}
+function renderSavedDrawer(){
+  const list = getSaved();
+  const box = $("#savedList");
+  if (!list.length) {
+    box.innerHTML = '<p class="note">No saved answers yet. Click <strong>Save</strong> on any answer card to bookmark it here.</p>';
+    return;
+  }
+  box.innerHTML = list.map((it, i) =>
+    '<div class="bm-item"><h4>' + esc(it.title) + '</h4><p>' + esc(it.snippet) + '</p>' +
+    '<div class="bm-acts"><button type="button" data-open="' + i + '">Open</button><button type="button" data-del="' + i + '">Remove</button></div></div>'
+  ).join("");
+  box.querySelectorAll("[data-open]").forEach(b => b.onclick = () => {
+    const it = getSaved()[Number(b.dataset.open)];
+    $("#drawerBg").classList.remove("open");
+    if (it) {
+      if (LANGS[it.lang]) { lang = it.lang; langSel.value = lang; applyLang(); }
+      document.body.classList.add("searched");
+      showArticle(it.title, it.question || "").catch(showError);
+    }
+  });
+  box.querySelectorAll("[data-del]").forEach(b => b.onclick = () => {
+    const list2 = getSaved();
+    list2.splice(Number(b.dataset.del), 1);
+    store.set("savedAnswers", list2);
+    updateSavedBadge();
+    renderSavedDrawer();
+  });
+}
+updateSavedBadge();
+$("#openSaved").addEventListener("click", () => { renderSavedDrawer(); $("#drawerBg").classList.add("open"); });
+$("#closeSaved").addEventListener("click", () => $("#drawerBg").classList.remove("open"));
+$("#drawerBg").addEventListener("click", e => { if (e.target.id === "drawerBg") $("#drawerBg").classList.remove("open"); });
+
+/* Disambiguation & Timeline */
+async function disambig(page, question, target){
+  const d = await wiki({action:"query", prop:"links", titles:page.title, pllimit:25, plnamespace:0});
+  const links = (Object.values(d.query.pages)[0].links || []).map(l => l.title);
+  target.innerHTML = '<section class="answer"><h2 class="dh">“' + esc(page.title) + '” can mean several things</h2><p class="desc">Pick the topic you meant.</p></section>';
+  const box = document.createElement("div");
+  box.className = "more";
+  links.forEach(t => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.innerHTML = "<b>" + esc(t) + "</b>";
+    b.onclick = () => showArticle(t, question, target).catch(showError);
+    box.appendChild(b);
+  });
+  target.appendChild(box);
+  return page.title;
+}
+
+function timeline(text){
+  const seen = new Map();
+  text.split(/(?<=[.!?])\s+/).slice(0, 90).forEach(s => {
+    const m = s.match(/\b(1\d{3}|20\d{2})\b/);
+    if (m && !seen.has(m[1])) seen.set(m[1], s.trim().slice(0, 130));
+  });
+  const rows = [...seen].sort((a, b) => a[0] - b[0]).slice(0, 8);
+  return rows.length >= 3 ? '<details><summary>Timeline of key years</summary><ol class="tl">' + rows.map(r => '<li><b>' + r[0] + '</b> — ' + esc(r[1]) + '</li>').join("") + '</ol></details>' : "";
+}
+
+/* Main Article Renderer */
+async function showArticle(title, question, target = out){
+  stopSpeech();
+  target.innerHTML = SKEL;
+  const [d, sum] = await Promise.all([
+    wiki({action:"query", prop:"extracts|pageimages|info|description|pageprops|langlinks|links", ppprop:"disambiguation", lllimit:60, pllimit:20, plnamespace:0, explaintext:1,
+      exsectionformat:"wiki", piprop:"thumbnail", pithumbsize:180, inprop:"url", titles:title, redirects:1}),
+    wikiSummary(title)
+  ]);
+  const page = Object.values(d.query.pages)[0];
+  if (page.missing !== undefined) { target.innerHTML = '<p class="note">That article doesn’t exist.</p>'; return title; }
+  if (page.pageprops && "disambiguation" in page.pageprops) return disambig(page, question, target);
+
+  const kws = keywords(question);
+  const rawText = page.extract || "";
+  const sections = parseSections(rawText);
+  let activeSents = pickSentences(rawText, question, page.title);
+  const lead = (sections[0] ? sections[0].text : rawText).split(/\n+/)[0] || "";
+  const ll = (page.langlinks || []).filter(l => LANGS[l.lang] && l.lang !== host());
+
+  /* Quick Metadata Facts */
+  const facts = [];
+  if (sum && sum.coordinates) facts.push("📍 " + sum.coordinates.lat.toFixed(2) + "°, " + sum.coordinates.lon.toFixed(2) + "°");
+  if (sum && sum.timestamp) facts.push("Updated " + new Date(sum.timestamp).toLocaleDateString(undefined, {year:"numeric", month:"short"}));
+  if (ll.length) facts.push(ll.length + "+ languages");
+  if (sections.length > 1) facts.push(sections.length + " sections");
+
+  /* Follow-Up Question Chips */
+  const followUps = (page.links || [])
+    .map(l => l.title)
+    .filter(t => !t.includes(":") && t.toLowerCase() !== page.title.toLowerCase() && t.length > 3 && t.length < 34)
+    .slice(0, 4);
+
+  const card = document.createElement("section");
+  card.className = "answer";
+
+  const renderSentsHTML = list => list.length
+    ? list.map(s => '<p>' + highlight(s, kws) + '</p>').join("")
+    : '<p>This article has no readable text.</p>';
+
+  card.innerHTML =
+    '<div class="head"><div><h2>' + esc(page.title) + '</h2>' +
+    (page.description ? '<p class="desc">' + esc(page.description) + '</p>' : '') +
+    (facts.length ? '<div class="facts">' + facts.map(f => '<span class="fact">' + esc(f) + '</span>').join("") + '</div>' : '') +
+    '</div>' +
+    (page.thumbnail ? '<img src="' + esc(page.thumbnail.source) + '" alt="">' : '') + '</div>' +
+    (sections.length > 1
+      ? '<div class="secs" role="group" aria-label="Article sections"><button type="button" class="sec-pill" data-sec="-1" aria-pressed="true">Best Match</button>' +
+        sections.slice(0, 7).map((s, idx) => '<button type="button" class="sec-pill" data-sec="' + idx + '" aria-pressed="false">' + esc(s.title) + '</button>').join("") + '</div>'
+      : '') +
+    '<div class="sents" id="sentsBox">' + renderSentsHTML(activeSents) + '</div>' +
+    (kws.length ? '<p class="why">Matched on: ' + kws.slice(0, 6).map(k => '<span class="kw-tag">' + esc(k) + '</span>').join("") + '</p>' : '') +
+    (lead ? '<details><summary>About this article</summary><p>' + esc(lead.length > 720 ? lead.slice(0, 720) + "…" : lead) + '</p></details>' : '') +
+    timeline(rawText.replace(/^={2,4}[^=]+={2,4}$/gm, "")) +
+    (followUps.length
+      ? '<div class="followups"><p class="followups-lbl">Dig deeper</p><div class="followups-row">' +
+        followUps.map(t => '<button type="button" class="fq" data-fq="' + esc(t) + '">What is ' + esc(t) + '?</button>').join("") + '</div></div>'
+      : '') +
+    (ll.length ? '<div class="acts">Read in: ' + ll.map(l => '<button type="button" data-l="' + l.lang + '" data-t="' + esc(l["*"]) + '">' + esc(langSel.querySelector('option[value="' + l.lang + '"]').textContent) + '</button>').join("") + '</div>' : '') +
+    '<div class="acts">' +
+      '<button type="button" data-act="listen">Listen</button>' +
+      '<button type="button" data-act="save" class="' + (isSaved(page.title) ? "saved-on" : "") + '">' + (isSaved(page.title) ? "Saved" : "Save") + '</button>' +
+      '<button type="button" data-act="card">Share Card</button>' +
+      '<button type="button" data-act="copy">Copy answer</button>' +
+      '<button type="button" data-act="link">Copy link</button>' +
+      '<span class="src">Source: <a href="' + esc(page.fullurl) + '" target="_blank" rel="noopener">' + esc(page.title) + '</a> · CC BY-SA 4.0</span>' +
+    '</div>';
+
+  /* Section Jump Handler */
+  const sentsBox = card.querySelector("#sentsBox");
+  card.querySelectorAll("[data-sec]").forEach(btn => btn.onclick = () => {
+    stopSpeech();
+    card.querySelectorAll("[data-sec]").forEach(b => b.setAttribute("aria-pressed", String(b === btn)));
+    const idx = Number(btn.dataset.sec);
+    activeSents = idx === -1
+      ? pickSentences(rawText, question, page.title)
+      : pickSentences(sections[idx].text, sections[idx].title, page.title);
+    sentsBox.innerHTML = renderSentsHTML(activeSents);
+  });
+
+  /* Follow-Up Chips Handler */
+  card.querySelectorAll("[data-fq]").forEach(btn => btn.onclick = () => {
+    ask(btn.dataset.fq);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+
+  /* Action Buttons Handler */
+  card.querySelectorAll("[data-act]").forEach(b => b.onclick = async () => {
+    const act = b.dataset.act;
+    const plain = activeSents.join(" ");
+    if (act === "listen") {
+      toggleSpeech(b, plain);
+    } else if (act === "save") {
+      toggleBookmark({ title: page.title, lang: host(), question, snippet: plain.slice(0, 180) + "…" });
+      const nowSaved = isSaved(page.title);
+      b.textContent = nowSaved ? "Saved" : "Save";
+      b.classList.toggle("saved-on", nowSaved);
+    } else if (act === "card") {
+      exportQuoteCard(page.title, question, plain, page.fullurl);
+    } else if (act === "copy" || act === "link") {
+      await copy(act === "link" ? location.href : plain + " — " + page.title + ", Wikipedia (" + page.fullurl + ")");
+      const prev = b.textContent; b.textContent = "Copied"; setTimeout(() => { b.textContent = prev; }, 1500);
+    }
+  });
+
+  card.querySelectorAll("[data-l]").forEach(b => b.onclick = () => {
+    lang = b.dataset.l; langSel.value = lang; store.set("lang", lang); applyLang();
+    showArticle(b.dataset.t, "").catch(showError);
+  });
+
+  target.innerHTML = "";
+  target.appendChild(card);
+  return page.title;
+}
+
+const showError = e => { out.innerHTML = '<p class="note err">Couldn’t reach Wikipedia (' + esc(e.message) + '). Check your internet connection.</p>'; };
+
+async function ask(question, fromHash){
+  question = question.trim();
+  if (!question) return;
+  closeAC();
+  q.value = question; syncClear();
+  document.body.classList.add("searched");
+  out.innerHTML = SKEL;
+  current = question;
+  if (!fromHash) { location.hash = enc(question); remember(question); }
+  try {
+    const vs = question.split(/\s+(?:vs\.?|versus)\s+/i);
+    if (vs.length === 2 && vs[0] && vs[1]) { await compare(vs[0], vs[1]); return; }
+    const kws = keywords(question);
+    const d = await wiki({action:"query", list:"search", srsearch: kws.join(" ") || question, srlimit:6, srprop:"snippet"});
+    const hits = d.query.search;
+    if (!hits.length){
+      out.innerHTML = '<p class="note">No Wikipedia article matched “' + esc(question) + '”. Try different or fewer words.</p>';
+      return;
+    }
+    const top = await showArticle(hits[0].title, question);
+    const rest = hits.filter(h => h.title !== top).slice(0, 4);
+    if (rest.length){
+      const more = document.createElement("div");
+      more.className = "more";
+      more.innerHTML = '<h3>Other articles that may help</h3>';
+      rest.forEach(h => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.innerHTML = '<b>' + esc(h.title) + '</b><span>' + esc(h.snippet.replace(/<[^>]+>/g, "").replace(/&quot;/g, '"').replace(/&amp;/g, "&")) + '…</span>';
+        b.onclick = async () => { try { await showArticle(h.title, question); window.scrollTo({top:0, behavior:"smooth"}); } catch (e) { showError(e); } };
+        more.appendChild(b);
+      });
+      out.appendChild(more);
+    }
+  } catch (e) { showError(e); }
+}
+
+/* Live Autocomplete */
+let acTimer = null, acIndex = -1;
+function closeAC(){ acBox.classList.remove("open"); acBox.innerHTML = ""; acIndex = -1; }
+async function fetchAC(term){
+  if (term.trim().length < 2) { closeAC(); return; }
+  try {
+    const j = await wiki({action:"opensearch", search:term.trim(), limit:6, namespace:0});
+    const titles = j[1] || [], descs = j[2] || [];
+    if (!titles.length || document.activeElement !== q) { closeAC(); return; }
+    acIndex = -1;
+    acBox.innerHTML = titles.map((t, i) =>
+      '<button type="button" role="option" data-t="' + esc(t) + '"><b>' + esc(t) + '</b>' +
+      (descs[i] ? '<span>' + esc(descs[i]) + '</span>' : '') + '</button>'
+    ).join("");
+    acBox.classList.add("open");
+    acBox.querySelectorAll("button").forEach(b => b.onclick = () => ask(b.dataset.t));
+  } catch { closeAC(); }
+}
+
+/* Recent Questions & Reset */
+function renderRecent(){
+  const r = store.get("recent", []);
+  $("#recent").innerHTML = r.length
+    ? r.map(x => '<button class="chip" type="button">' + esc(x) + '</button>').join("") + '<button class="chip" type="button" data-clear>Clear recent</button>'
+    : "";
+}
+function remember(x){ store.set("recent", [x, ...store.get("recent", []).filter(y => y !== x)].slice(0, 5)); renderRecent(); }
+
+function resetHome(){
+  stopSpeech();
+  closeAC();
+  q.value = "";
+  syncClear();
+  current = "";
+  history.replaceState(null, "", location.pathname + location.search);
+  document.body.classList.remove("searched");
+  out.innerHTML = "";
+  q.focus();
+}
+$("#homeReset").addEventListener("click", resetHome);
+$("#homeReset").addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); resetHome(); } });
+
+/* Language, Clear, Shortcuts */
+function applyLang(){
+  document.documentElement.lang = lang;
+  $("#chips").style.display = lang === "en" ? "" : "none";
+  $("#otd").style.display = lang === "en" ? "" : "none";
+  $("#simple").parentElement.style.display = lang === "en" ? "" : "none";
+  if (rec) rec.lang = recLang();
+}
+const syncClear = () => { clearBtn.style.visibility = q.value ? "visible" : "hidden"; };
+langSel.addEventListener("change", () => { lang = langSel.value; store.set("lang", lang); applyLang(); if (q.value.trim()) ask(q.value); });
+q.addEventListener("input", () => {
+  syncClear();
+  clearTimeout(acTimer);
+  acTimer = setTimeout(() => fetchAC(q.value), 180);
+});
+clearBtn.addEventListener("click", () => { q.value = ""; syncClear(); closeAC(); q.focus(); });
+$("#f").addEventListener("submit", e => e.preventDefault());
+$("#go").addEventListener("click", () => ask(q.value));
+q.addEventListener("keydown", e => {
+  const items = acBox.querySelectorAll("button");
+  if (acBox.classList.contains("open") && items.length) {
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      acIndex = (acIndex + 1) % items.length;
+      items.forEach((el, i) => el.classList.toggle("active", i === acIndex));
+      return;
+    }
+    if (e.key === "ArrowUp") {
+      e.preventDefault();
+      acIndex = (acIndex - 1 + items.length) % items.length;
+      items.forEach((el, i) => el.classList.toggle("active", i === acIndex));
+      return;
+    }
+    if (e.key === "Enter" && acIndex >= 0) {
+      e.preventDefault();
+      ask(items[acIndex].dataset.t);
+      return;
+    }
+    if (e.key === "Escape") { closeAC(); return; }
+  }
+  if (e.key === "Enter") { e.preventDefault(); ask(q.value); }
+});
+document.addEventListener("click", e => {
+  if (!e.target.closest("#f")) closeAC();
+  const c = e.target.closest(".chip");
+  if (!c) return;
+  if (c.dataset.clear !== undefined) { store.set("recent", []); renderRecent(); return; }
+  ask(c.textContent);
+});
+document.addEventListener("keydown", e => {
+  if (e.key === "/" && !/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName)) { e.preventDefault(); q.focus(); }
+  if (e.key === "Escape") $("#drawerBg").classList.remove("open");
+});
+window.addEventListener("hashchange", () => { const h = readHash(); if (h && h !== current) ask(h, true); });
+
+/* Voice Input */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const mic = $("#mic");
+if (!SR) {
+  mic.style.display = "none";
+} else {
+  rec = new SR();
+  const idle = q.placeholder;
+  let listening = false, heard = "";
+  rec.lang = recLang();
+  rec.interimResults = true;
+  rec.maxAlternatives = 1;
+  const setOn = on => {
+    listening = on;
+    mic.classList.toggle("on", on);
+    mic.setAttribute("aria-pressed", String(on));
+    q.placeholder = on ? "Listening…" : idle;
+  };
+  rec.onresult = e => { heard = Array.from(e.results).map(r => r[0].transcript).join("").trim(); q.value = heard; syncClear(); };
+  rec.onerror = e => {
+    heard = "";
+    setOn(false);
+    const msgs = {
+      "not-allowed": "Microphone access is blocked. Allow the microphone for this page, then tap the mic again.",
+      "service-not-allowed": "Microphone access is blocked. Allow the microphone for this page, then tap the mic again.",
+      "no-speech": "Didn’t catch that. Tap the mic and try again.",
+      "audio-capture": "No microphone found. Connect one and try again.",
+      "network": "Voice input needs an internet connection."
+    };
+    if (e.error !== "aborted") out.innerHTML = '<p class="note err">' + esc(msgs[e.error] || "Voice input failed (" + e.error + ").") + '</p>';
+  };
+  rec.onend = () => { setOn(false); const t = heard; heard = ""; if (t) ask(t); };
+  mic.addEventListener("click", () => {
+    if (listening) { rec.stop(); return; }
+    q.value = ""; heard = ""; syncClear(); closeAC();
+    try { rec.start(); setOn(true); } catch (err) { setOn(false); }
+  });
+}
+
+/* Home Discovery Bento, Compare, Surprise Me & Quiz */
+async function otd(){
+  const n = new Date(), p = x => String(x).padStart(2, "0");
+  try {
+    const r = await fetch("https://en.wikipedia.org/api/rest_v1/feed/featured/" + n.getFullYear() + "/" + p(n.getMonth() + 1) + "/" + p(n.getDate()));
+    const j = await r.json();
+    const ev = (j.onthisday || []).filter(e => e.text.length < 170).sort(() => Math.random() - .5).slice(0, 3).sort((a, b) => a.year - b.year);
+    const t = j.tfa;
+    $("#otd").innerHTML =
+      '<div class="bento"><h3>On this day</h3>' + ev.map(e => '<p><span class="yr">' + e.year + '</span>' + esc(e.text) + '</p>').join("") + '</div>' +
+      (t ? '<div class="bento"><h3>Featured article today</h3><p><a href="' + esc(t.content_urls.desktop.page) + '" target="_blank" rel="noopener"><strong>' + esc(t.titles.normalized) + '</strong></a></p><p>' + esc((t.extract || t.description || "").slice(0, 220)) + '…</p></div>' : '');
+  } catch {}
+}
+
+async function compare(a, b){
+  out.innerHTML = '<div class="cmp"><div id="ca">' + SKEL + '</div><div id="cb">' + SKEL + '</div></div>';
+  for (const [id, t] of [["ca", a], ["cb", b]]) {
+    const hit = (await wiki({action:"query", list:"search", srsearch:t, srlimit:1})).query.search[0];
+    if (hit) await showArticle(hit.title, t, $("#" + id));
+    else $("#" + id).innerHTML = '<p class="note">No article for “' + esc(t) + '”.</p>';
+  }
+}
+
+async function surprise(){
+  document.body.classList.add("searched");
+  out.innerHTML = SKEL;
+  try { await showArticle((await wiki({action:"query", list:"random", rnnamespace:0, rnlimit:1}, true)).query.random[0].title, ""); } catch (e) { showError(e); }
+}
+
+async function quiz(){
+  stopSpeech();
+  document.body.classList.add("searched");
+  out.innerHTML = SKEL;
+  try {
+    let a, text, opts;
+    for (let i = 0; i < 4 && !a; i++) {
+      const r = (await wiki({action:"query", list:"random", rnnamespace:0, rnlimit:4}, true)).query.random.map(x => x.title);
+      const e = Object.values((await wiki({action:"query", prop:"extracts", exintro:1, explaintext:1, exsentences:3, titles:r[0]})).query.pages)[0].extract || "";
+      if (e.length > 90) { a = r[0]; text = e; opts = r; }
+    }
+    if (!a) throw new Error("couldn’t find a question, try again");
+    const ws = a.split(/[\s,()\-–]+/).filter(w => w.length > 2);
+    const masked = ws.length ? text.replace(new RegExp(ws.map(reEsc).join("|"), "gi"), "▇▇▇") : text;
+    out.innerHTML = '<section class="answer"><h2 class="dh">Guess the article</h2><p class="desc">Streak ' + store.get("streak", 0) + ' · Best ' + store.get("best", 0) + '</p>' +
+      '<div class="sents"><p>' + esc(masked) + '</p></div><div class="more" id="opts"></div><p id="res" class="note"></p></section>';
+    opts.sort(() => Math.random() - .5).forEach(t => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.innerHTML = "<b>" + esc(t) + "</b>";
+      b.onclick = () => {
+        const ok = t === a, s = ok ? store.get("streak", 0) + 1 : 0;
+        store.set("streak", s); store.set("best", Math.max(s, store.get("best", 0)));
+        $("#res").innerHTML = (ok ? "Correct! " : "It was <b>" + esc(a) + "</b>. ") + "Streak " + s + '. <button type="button" class="pill" id="nx">Next</button> <button type="button" class="pill" id="rd">Read article</button>';
+        $("#nx").onclick = quiz;
+        $("#rd").onclick = () => showArticle(a, "").catch(showError);
+        document.querySelectorAll("#opts button").forEach(x => { x.disabled = true; });
+      };
+      $("#opts").appendChild(b);
+    });
+  } catch (e) { showError(e); }
+}
+
+$("#simple").addEventListener("change", e => { simple = e.target.checked; store.set("simple", simple); if (q.value.trim()) ask(q.value); });
+$("#rnd").addEventListener("click", surprise);
+$("#qz").addEventListener("click", quiz);
+
+/* Inline PWA Manifest & Offline Cache Registration */
+(function initPWA(){
+  try {
+    const manifest = {
+      name: "Wikiask",
+      short_name: "Wikiask",
+      start_url: "./",
+      display: "standalone",
+      background_color: "#f7f3eb",
+      theme_color: "#b45309",
+      icons: [{
+        src: "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23b45309'/><text x='50' y='68' text-anchor='middle' font-family='Georgia,serif' font-weight='700' font-size='56' fill='%23fffbeb'>W</text></svg>",
+        sizes: "512x512",
+        type: "image/svg+xml"
+      }]
+    };
+    const link = document.createElement("link");
+    link.rel = "manifest";
+    link.href = URL.createObjectURL(new Blob([JSON.stringify(manifest)], {type:"application/json"}));
+    document.head.appendChild(link);
+  } catch {}
+})();
+
+applyLang(); renderRecent(); syncClear(); otd();
+const h0 = readHash();
+if (h0) ask(h0, true);
+</script>
+</body>
+</html>
